@@ -134,6 +134,6 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ansible-playbook \
-            -i ansible/inventory.ini \
+            -i ansible/inventory.yml \
             ansible/deploy.yml \
             --private-key ~/.ssh/id_ed25519
