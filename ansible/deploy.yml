@@ -1,0 +1,37 @@
+﻿---
+- name: Deploy URL Shortener
+  hosts: url_shortener
+  become: false
+
+  tasks:
+    - name: Ensure deployment directories exist
+      ansible.builtin.file:
+        path: /home/ansible/deploy/url-shortener/data
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: "0755"
+
+    - name: Authenticate to GitHub Container Registry
+      ansible.builtin.command:
+        argv:
+          - docker
+          - login
+          - ghcr.io
+          - --username
+          - "{{ lookup('env', 'GHCR_USERNAME') }}"
+          - --password-stdin
+        stdin: "{{ lookup('env', 'GHCR_TOKEN') }}"
+      no_log: true
+      changed_when: false
+
+    - name: Copy Docker Compose configuration
+      ansible.builtin.copy:
+        src: ../compose.yaml
+        dest: /home/ansible/deploy/url-shortener/compose.yaml
+        mode: "0644"
+
+    - name: Pull and start URL Shortener
+      community.docker.docker_compose_v2:
+        project_src: /home/ansible/deploy/url-shortener
+        state: present
