@@ -3,13 +3,16 @@
   hosts: url_shortener
   become: false
 
+  vars:
+    deploy_dir: "/home/{{ ansible_user }}/deploy/url-shortener"
+
   tasks:
     - name: Ensure deployment directories exist
       ansible.builtin.file:
-        path: /home/ansible/deploy/url-shortener/data
+        path: "{{ deploy_dir }}/data"
         state: directory
-        owner: ansible
-        group: ansible
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: "0755"
 
     - name: Authenticate to GitHub Container Registry
@@ -28,10 +31,20 @@
     - name: Copy Docker Compose configuration
       ansible.builtin.copy:
         src: ../compose.yaml
-        dest: /home/ansible/deploy/url-shortener/compose.yaml
+        dest: "{{ deploy_dir }}/compose.yaml"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0644"
+
+    - name: Set Docker image version
+      ansible.builtin.copy:
+        content: "IMAGE_TAG={{ lookup('env', 'IMAGE_TAG') }}\n"
+        dest: "{{ deploy_dir }}/.env"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
         mode: "0644"
 
     - name: Pull and start URL Shortener
       community.docker.docker_compose_v2:
-        project_src: /home/ansible/deploy/url-shortener
+        project_src: "{{ deploy_dir }}"
         state: present

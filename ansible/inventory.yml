@@ -1,7 +1,0 @@
-﻿all:
-  children:
-    url_shortener:
-      hosts:
-        homeserver:
-          ansible_host: "100.75.195.99"
-          ansible_user: ansible

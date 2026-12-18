@@ -149,7 +149,7 @@ jobs:
           images: ghcr.io/goshasit/url-shortener
           tags: |
             type=raw,value=latest
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=long
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
@@ -176,13 +176,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Create temporary Ansible inventory
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          test -n "$SSH_HOST" || { echo "SSH_HOST is not configured"; exit 1; }
+          test -n "$SSH_USER" || { echo "SSH_USER is not configured"; exit 1; }
+
+          printf '[url_shortener]\nhomeserver ansible_host=%s ansible_user=%s\n' \
+            "$SSH_HOST" "$SSH_USER" > "$RUNNER_TEMP/inventory.ini"
+
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          ping: 100.75.195.99
+          ping: ${{ secrets.SSH_HOST }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -200,19 +211,32 @@ jobs:
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H 100.75.195.99 >> ~/.ssh/known_hosts
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
 
       - name: Deploy with Ansible
         env:
           GHCR_USERNAME: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: sha-${{ github.sha }}
         run: |
           ansible-playbook \
-            -i ansible/inventory.yml \
+            -i "$RUNNER_TEMP/inventory.ini" \
+            ansible/deploy.yml \
+            --private-key ~/.ssh/id_ed25519
+
+      - name: Verify Ansible idempotency
+        env:
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          ansible-playbook \
+            -i "$RUNNER_TEMP/inventory.ini" \
             ansible/deploy.yml \
             --private-key ~/.ssh/id_ed25519

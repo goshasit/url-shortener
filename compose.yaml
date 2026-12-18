@@ -1,6 +1,6 @@
 ﻿services:
   url-shortener:
-    image: ghcr.io/goshasit/url-shortener:latest
+    image: ghcr.io/goshasit/url-shortener:${IMAGE_TAG}
     container_name: url-shortener
     pull_policy: always
     restart: unless-stopped
@@ -8,4 +8,4 @@
     tty: true
     user: "1001:1001"
     volumes:
-      - /home/ansible/deploy/url-shortener/data:/app/data
+      - ./data:/app/data
