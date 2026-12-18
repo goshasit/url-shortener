@@ -1,5 +1,6 @@
 
 # URL Shortener
+[![CI/CD](https://github.com/goshasit/url-shortener/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/goshasit/url-shortener/actions/workflows/ci-cd.yml)
 
 Консольное приложение на Java для создания и управления короткими ссылками.
 
@@ -121,3 +122,62 @@ mvn clean test
 docker pull ghcr.io/goshasit/url-shortener:latest
 ```
 
+## CI/CD
+
+Проект оснащён автоматизированным CI/CD pipeline на базе GitHub Actions.
+
+Workflow находится в `.github/workflows/ci-cd.yml`.
+
+### Этапы pipeline
+
+1. **Security Checks**
+   - CodeQL — статический анализ исходного кода (SAST).
+   - Trivy — поиск уязвимостей в зависимостях (SCA).
+   - Gitleaks — обнаружение случайно опубликованных секретов.
+
+2. **Build and Test**
+   - Сборка проекта с использованием Maven.
+   - Выполнение автоматических тестов на Java 21.
+   - Сохранение результатов тестирования в GitHub Actions Artifacts.
+
+3. **End-to-End Test**
+   - Сборка Docker-образа.
+   - Запуск консольного приложения в контейнере.
+   - Проверка создания пользователя и сохранения UUID в JSON-хранилище.
+
+4. **Docker Build and Push**
+   - Многоэтапная сборка Docker-образа.
+   - Публикация образа в GitHub Container Registry (GHCR).
+   - Создание тегов `latest` и `sha-<commit>`.
+
+5. **Deploy**
+   - Подключение к удалённому серверу через Tailscale и SSH.
+   - Развёртывание Docker-контейнера с помощью Ansible.
+   - Проверка идемпотентности повторным запуском Ansible.
+
+### Используемые технологии CI/CD
+
+- GitHub Actions
+- CodeQL
+- Trivy
+- Gitleaks
+- Docker
+- GitHub Container Registry
+- Ansible
+- Tailscale
+
+### Docker
+
+Dockerfile использует многоэтапную сборку: Maven применяется на этапе компиляции, а для запуска используется Java Runtime Environment 21.
+
+Данные приложения сохраняются в отдельном каталоге и подключаются к контейнеру через Docker volume.
+
+Приложение является консольным и не предоставляет HTTP API или сетевой порт.
+
+### Развёртывание
+
+Автоматическое развёртывание выполняется на удалённом сервере Ubuntu Server с использованием Ansible и Docker Compose.
+
+Для определения версии приложения используется полный SHA коммита Git, что позволяет однозначно идентифицировать развёрнутую сборку.
+
+Конфиденциальные параметры подключения и токены хранятся в GitHub Actions Secrets.
