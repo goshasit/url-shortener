@@ -38,7 +38,7 @@ jobs:
         uses: github/codeql-action/analyze@v4
 
       - name: Scan dependencies with Trivy
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.33.1
         with:
           scan-type: fs
           scan-ref: .
