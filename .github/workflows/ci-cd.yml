@@ -99,10 +99,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+
+  e2e:
+    name: End-to-End Test
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build Docker image for E2E
+        run: docker build -t url-shortener:e2e .
+
+      - name: Run console E2E test
+        run: bash .github/scripts/e2e-test.sh url-shortener:e2e
+
+
   docker-publish:
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
-    needs: [security, build-and-test]
+    needs: [security, build-and-test, e2e]
 
     # Publish only after a push to main
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
